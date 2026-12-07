@@ -1,0 +1,257 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#102c4c">
+  <title>DrainGuard360 | Smart Drainage Monitoring</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="config.js"></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+
+  <main id="loginScreen" class="login-screen">
+    <section class="login-card">
+      <div class="brand-mark">DG</div>
+      <p class="eyebrow">SMART DRAINAGE TECHNOLOGY</p>
+      <h1>DrainGuard<span>360</span></h1>
+      <p class="login-description">
+        A smarter way to monitor drainage cleaning operations.
+      </p>
+
+      <div class="login-tabs">
+        <button class="login-tab active" data-login="admin">Admin Login</button>
+        <button class="login-tab" data-login="worker">Worker Login</button>
+      </div>
+
+      <form id="loginForm">
+        <label id="usernameLabel" for="loginUsername">Admin email</label>
+        <input id="loginUsername" type="text" placeholder="Enter admin email" autocomplete="username" required>
+
+        <label id="passwordLabel" for="loginPassword">Password</label>
+        <input id="loginPassword" type="password" placeholder="Enter password" autocomplete="current-password" required>
+
+        <p id="loginError" class="error-message" role="alert"></p>
+        <button class="primary-button login-button" type="submit">
+          Login to Dashboard <span>→</span>
+        </button>
+      </form>
+
+      <p class="login-footer">Smart monitoring • Better drainage • Cleaner cities</p>
+    </section>
+    <div class="login-decoration decoration-one"></div>
+    <div class="login-decoration decoration-two"></div>
+  </main>
+
+  <div id="appScreen" class="app-screen hidden">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-mark small">DG</div>
+        <div>
+          <strong>DrainGuard<span>360</span></strong>
+          <small>SMART MONITORING</small>
+        </div>
+      </div>
+
+      <div class="sidebar-label">MAIN MENU</div>
+      <nav class="navigation">
+        <button class="nav-link active" data-page="overview">
+          <span class="nav-icon">◈</span> Overview
+        </button>
+        <button class="nav-link" data-page="machines">
+          <span class="nav-icon">⚙</span> Machines
+        </button>
+        <button class="nav-link admin-only" data-page="workers">
+          <span class="nav-icon">♧</span> Workers
+        </button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="sidebar-status">
+          <span class="online-dot"></span>
+          Dashboard active
+        </div>
+        <button id="logoutButton" class="logout-button">
+          ↪ &nbsp; Logout
+        </button>
+      </div>
+    </aside>
+
+    <section class="main-area">
+      <header class="topbar">
+        <div>
+          <p class="topbar-date">DRAINGUARD360 / CONTROL CENTER</p>
+          <h2 id="pageHeading">Dashboard Overview</h2>
+        </div>
+        <div class="topbar-user">
+          <div class="avatar" id="userAvatar">A</div>
+          <div>
+            <strong id="userName">Administrator</strong>
+            <small id="userRole">Administrator</small>
+          </div>
+        </div>
+      </header>
+
+      <div id="toast" class="toast" role="status"></div>
+
+      <section id="overviewPage" class="page">
+        <div class="welcome-banner">
+          <div>
+            <p class="banner-kicker">WELCOME TO YOUR CONTROL CENTER</p>
+            <h1>Monitor smarter.<br><span>Work better.</span></h1>
+            <p>Track your drainage cleaning machine and worker activity in one place.</p>
+          </div>
+          <div class="banner-art" aria-hidden="true">
+            <div class="art-circle">⚙</div>
+            <div class="art-orbit">✦</div>
+          </div>
+        </div>
+
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">LIVE OVERVIEW</p>
+            <h3>System Summary</h3>
+          </div>
+          <span class="demo-tag">DEMO DATA</span>
+        </div>
+
+        <div class="stats-grid">
+          <article class="stat-card stat-blue">
+            <div class="stat-icon">⚙</div>
+            <p>Total Machines</p>
+            <h2 id="totalMachines">1</h2>
+            <small>Registered machine</small>
+          </article>
+
+          <article class="stat-card stat-green">
+            <div class="stat-icon">●</div>
+            <p>Online Machines</p>
+            <h2 id="onlineMachines">1</h2>
+            <small>Currently connected (demo)</small>
+          </article>
+
+          <article class="stat-card stat-purple">
+            <div class="stat-icon">♧</div>
+            <p>Total Workers</p>
+            <h2 id="totalWorkers">1</h2>
+            <small>Registered workers</small>
+          </article>
+
+          <article class="stat-card stat-orange">
+            <div class="stat-icon">↗</div>
+            <p>Cleaning Progress</p>
+            <h2 id="averageProgress">0%</h2>
+            <small>Machine progress (demo)</small>
+          </article>
+        </div>
+
+        <div class="content-grid">
+          <article class="panel machine-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">MACHINE STATUS</p>
+                <h3>Machine Monitoring</h3>
+              </div>
+              <button class="text-button" data-go="machines">View all →</button>
+            </div>
+            <div id="overviewMachineList"></div>
+          </article>
+
+          <article class="panel information-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">PROJECT INFORMATION</p>
+                <h3>System Details</h3>
+              </div>
+              <div class="info-icon">✦</div>
+            </div>
+            <div class="info-row">
+              <span>Project</span><strong>DrainGuard360</strong>
+            </div>
+            <div class="info-row">
+              <span>Machine ID</span><strong id="infoMachineId">DG360-01</strong>
+            </div>
+            <div class="info-row">
+              <span>Account type</span><strong id="infoRole">Administrator</strong>
+            </div>
+            <div class="info-row">
+              <span>Dashboard</span><strong class="text-green">Active</strong>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section id="machinesPage" class="page hidden">
+        <div class="page-intro">
+          <div>
+            <p class="eyebrow">MACHINE CONTROL</p>
+            <h2>Machine Monitoring</h2>
+            <p>View machine connection and cleaning progress information.</p>
+          </div>
+          <span class="demo-tag">DEMO DATA</span>
+        </div>
+        <div id="machineList" class="machine-grid"></div>
+      </section>
+
+      <section id="workersPage" class="page hidden admin-only">
+        <div class="page-intro">
+          <div>
+            <p class="eyebrow">TEAM MANAGEMENT</p>
+            <h2>Worker Management</h2>
+            <p>Add workers and manage their dashboard login accounts.</p>
+          </div>
+          <button id="openWorkerForm" class="primary-button">＋ Add Worker</button>
+        </div>
+
+        <section id="workerFormPanel" class="panel worker-form-panel hidden">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">NEW ACCOUNT</p>
+              <h3>Add a worker</h3>
+            </div>
+            <button id="closeWorkerForm" class="close-button" aria-label="Close">×</button>
+          </div>
+
+          <form id="workerForm" class="worker-form">
+            <div>
+              <label for="workerName">Worker name</label>
+              <input id="workerName" type="text" placeholder="Enter worker name" required maxlength="60">
+            </div>
+            <div>
+              <label for="workerId">Worker ID</label>
+              <input id="workerId" type="text" placeholder="Example: DG-W001" required maxlength="30">
+            </div>
+            <div>
+              <label for="workerPassword">Worker password</label>
+              <input id="workerPassword" type="password" placeholder="Create a password" required minlength="4" maxlength="100">
+            </div>
+            <button class="primary-button" type="submit">Create Worker</button>
+          </form>
+        </section>
+
+        <section class="panel workers-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">REGISTERED TEAM</p>
+              <h3>All Workers</h3>
+            </div>
+            <span id="workerCountLabel" class="count-pill">0 workers</span>
+          </div>
+          <div id="workerList"></div>
+        </section>
+      </section>
+
+      <footer class="footer">
+        <span>© 2026 DrainGuard360</span>
+        <span>Smart drainage monitoring system</span>
+      </footer>
+    </section>
+  </div>
+
+</body>
+</html>

@@ -1,7 +1,7 @@
 // Paste into Extensions > Apps Script of your Google Sheet. Deploy as Web app: Execute as Me, Access: Anyone.
 const REPORT_SHEET = "Form Responses 1";   // your Google Form response tab: Timestamp, Machine ID, Machine Status, Cleaning Progress, Remarks
-const TOKEN = "change-me";                  // must match TOKEN in the ESP32 sketch (secret)
-const CMD_TOKEN = "change-me-too";          // must match CMD_TOKEN in config.js (not secret, only a basic barrier)
+const TOKEN = "asheik ali";                  // must match TOKEN in the ESP32 sketch (secret)
+const CMD_TOKEN = "drain360cmd";          // must match CMD_TOKEN in config.js (not secret, only a basic barrier)
 
 const sh_ = n => { const ss = SpreadsheetApp.getActiveSpreadsheet(); return ss.getSheetByName(n) || ss.insertSheet(n); };
 const out_ = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);

@@ -1,0 +1,146 @@
+const C = CONFIG, A = document.getElementById("app"), $ = s => document.querySelector(s);
+let sess = JSON.parse(sessionStorage.getItem("dgs") || "null"), tab = "", selM = "", LANG = localStorage.getItem("dglang") || "en";
+const TA = {
+  "Smart Drainage Cleaning Management System": "ஸ்மார்ட் வடிகால் சுத்தம் மேலாண்மை அமைப்பு", "Login": "உள்நுழை", "Email Address": "மின்னஞ்சல் முகவரி", "Password": "கடவுச்சொல்", "Welcome": "வரவேற்கிறோம்",
+  "Dashboard": "டாஷ்போர்டு", "Manage Workers": "தொழிலாளர்களை நிர்வகி", "Manage Machines": "இயந்திரங்களை நிர்வகி", "Machine Details & History": "இயந்திர விவரங்கள் மற்றும் வரலாறு", "Settings": "அமைப்புகள்",
+  "My Machine": "என் இயந்திரம்", "My History": "என் வரலாறு", "Workers": "தொழிலாளர்கள்", "Machines": "இயந்திரங்கள்", "Details": "விவரங்கள்",
+  "Total Workers": "மொத்த தொழிலாளர்கள்", "Total Machines": "மொத்த இயந்திரங்கள்", "Online Machines": "ஆன்லைன் இயந்திரங்கள்", "Offline Machines": "ஆஃப்லைன் இயந்திரங்கள்",
+  "Add New Worker": "புதிய தொழிலாளர் சேர்", "Worker Name": "தொழிலாளர் பெயர்", "Worker Password": "தொழிலாளர் கடவுச்சொல்", "Email": "மின்னஞ்சல்", "Assigned Machine": "நியமிக்கப்பட்ட இயந்திரம்",
+  "Status": "நிலை", "Action": "செயல்", "Active": "செயலில்", "Disabled": "முடக்கப்பட்டது", "Add Worker": "தொழிலாளரைச் சேர்", "Edit": "திருத்து", "Remove": "நீக்கு",
+  "Add New Machine": "புதிய இயந்திரம் சேர்", "Machine ID": "இயந்திர ஐடி", "Machine Name": "இயந்திரப் பெயர்", "Connection": "இணைப்பு", "Online": "ஆன்லைன்", "Offline": "ஆஃப்லைன்", "No machines yet.": "இன்னும் இயந்திரங்கள் இல்லை.",
+  "Current Status": "தற்போதைய நிலை", "Last Online": "கடைசியாக ஆன்லைனில்", "Assigned Workers": "நியமிக்கப்பட்ட தொழிலாளர்கள்", "Last Cleaning Status": "கடைசி சுத்தம் நிலை", "Cleaning Direction": "சுத்தம் செய்யும் திசை",
+  "Last Activity": "கடைசி செயல்பாடு", "Cleaning Records": "சுத்தம் செய்த பதிவுகள்", "Worker": "தொழிலாளர்", "Cleaning Started": "சுத்தம் தொடங்கியது", "Cleaning Finished": "சுத்தம் முடிந்தது", "Direction": "திசை",
+  "No record yet": "இன்னும் பதிவு இல்லை", "Never": "இதுவரை இல்லை", "MY ASSIGNED MACHINE": "எனக்கு நியமிக்கப்பட்ட இயந்திரம்", "Machine Connection Status": "இயந்திர இணைப்பு நிலை",
+  "Current Recorded Cleaning Status": "பதிவான தற்போதைய சுத்தம் நிலை", "No cleaning recorded yet": "இன்னும் சுத்தம் பதிவு இல்லை", "Next trip": "அடுத்த பயணம்",
+  "Start Cleaning": "சுத்தம் செய்யத் தொடங்கு", "Stop Cleaning": "சுத்தம் செய்வதை நிறுத்து", "Mark Cleaning Finished": "சுத்தம் முடிந்தது எனக் குறி",
+  "Requests are recorded. This website cannot confirm that the machine physically moved.": "கோரிக்கைகள் பதிவு செய்யப்படும். இயந்திரம் உண்மையில் நகர்ந்ததை இந்த இணையதளம் உறுதிப்படுத்த முடியாது.",
+  "My Latest Cleaning Record": "என் சமீபத்திய சுத்தம் பதிவு", "Last Cleaning Date": "கடைசி சுத்தம் தேதி", "Last Cleaning Time": "கடைசி சுத்தம் நேரம்", "No cleaning record available yet.": "சுத்தம் பதிவு இன்னும் இல்லை.",
+  "Account Details": "கணக்கு விவரங்கள்", "Name": "பெயர்", "Account Role": "கணக்கு பங்கு", "Admin": "நிர்வாகி", "Assigned Machine ID": "நியமிக்கப்பட்ட இயந்திர ஐடி",
+  "Change Password": "கடவுச்சொல்லை மாற்று", "Current Password": "தற்போதைய கடவுச்சொல்", "New Password": "புதிய கடவுச்சொல்", "Confirm New Password": "புதிய கடவுச்சொல்லை உறுதிசெய்", "Save Changes": "மாற்றங்களைச் சேமி",
+  "Language": "மொழி", "Logout": "வெளியேறு"
+};
+const t = k => LANG === "ta" && TA[k] || k;
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+const fmt = ms => ms ? new Date(ms).toLocaleString() : t("Never");
+const dir = d => d === "BA" ? "B → A" : d === "AB" ? "A → B" : "—";
+const kv = (k, v) => `<div class="row"><span class="muted">${t(k)}</span><b>${v}</b></div>`;
+const pill = on => `<span class="pill ${on ? "ok" : "off"}">${t(on ? "Online" : "Offline")}</span>`;
+const stat = (n, k, c) => `<div class="stat ${c}"><b>${n}</b>${t(k)}</div>`;
+const langOpts = () => `<option value="en"${LANG === "en" ? " selected" : ""}>English</option><option value="ta"${LANG === "ta" ? " selected" : ""}>தமிழ்</option>`;
+const logo = n => `<svg class="hlogo" viewBox="0 0 48 48" width="${n}" height="${n}" aria-hidden="true"><path d="M24 4C24 4 9 21 9 31a15 15 0 0 0 30 0C39 21 24 4 24 4Z" fill="#22a05a"/><path d="M17 31a7 7 0 0 0 7 7" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
+const TABS = {
+  admin: [["dash", "Dashboard", "🏠", "Dashboard"], ["workers", "Manage Workers", "👷", "Workers"], ["machines", "Manage Machines", "⚙️", "Machines"], ["details", "Machine Details & History", "📡", "Details"], ["settings", "Settings", "🔧", "Settings"]],
+  worker: [["mine", "My Machine", "📡", "My Machine"], ["hist", "My History", "🕘", "My History"], ["settings", "Settings", "🔧", "Settings"]]
+};
+
+async function api(action, data = {}) {
+  if (!C.API_URL) throw new Error("API_URL is empty in config.js.");
+  let r;
+  try { r = await (await fetch(C.API_URL, { method: "POST", body: JSON.stringify({ action, token: sess && sess.token, ...data }) })).json(); }
+  catch (e) { throw new Error("Cannot reach the server. Check your internet and API_URL."); }
+  if (!r.ok) { if (/log in again/i.test(r.error)) { sess = null; sessionStorage.clear(); } throw new Error(r.error); }
+  return r;
+}
+const run = async (action, data) => { try { await api(action, data); return true; } catch (e) { alert(e.message); if (!sess) login(); return false; } };
+
+function login() {
+  A.className = "";
+  A.innerHTML = `<div class="lg"><div class="card login"><svg viewBox="0 0 48 48" width="60" height="60" aria-hidden="true"><path d="M24 4C24 4 9 21 9 31a15 15 0 0 0 30 0C39 21 24 4 24 4Z" fill="#22a05a"/><path d="M17 31a7 7 0 0 0 7 7" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+  <h1>Rin's DrainGuard360</h1><p class="muted">${t("Smart Drainage Cleaning Management System")}</p><h3>${t("Login")}</h3>
+  <input id="u" type="email" placeholder="${t("Email Address")}" autocomplete="username" autocapitalize="off" spellcheck="false">
+  <div class="pw"><input id="p" type="password" placeholder="${t("Password")}" autocomplete="current-password"><button class="eye" type="button" data-a="eye" aria-label="Show or hide password">👁</button></div>
+  <div id="err" class="err"></div><button data-a="login">${t("Login")}</button>
+  <select data-a="lang" aria-label="Language">${langOpts()}</select></div></div>`;
+}
+
+const views = {
+  dash: async () => { const r = await api("summary"); return `<div class="grid">${stat(r.workers, "Total Workers", "c1")}${stat(r.machines, "Total Machines", "c2")}${stat(r.online, "Online Machines", "c3")}${stat(r.machines - r.online, "Offline Machines", "c5")}</div>`; },
+  workers: async () => {
+    const r = await api("workers"), opts = (sel, blank) => (blank && !sel ? '<option value="">—</option>' : "") + r.machines.map(m => `<option value="${esc(m.id)}"${m.id === sel ? " selected" : ""}>${esc(m.id)} – ${esc(m.name)}</option>`).join("");
+    return `<div class="card"><h3>${t("Add New Worker")}</h3><input id="wn" placeholder="${t("Worker Name")}"><input id="we" type="email" placeholder="${t("Email")}" autocapitalize="off"><input id="wp" type="password" placeholder="${t("Worker Password")} (8+)"><select id="wm">${opts()}</select><button data-a="addw">${t("Add Worker")}</button></div>
+    <div class="card tw"><table><tr><th>${t("Worker Name")}</th><th>${t("Email")}</th><th>${t("Assigned Machine")}</th><th>${t("Status")}</th><th>${t("Action")}</th></tr>${r.workers.map(w => `<tr><td>${esc(w.name)}</td><td>${esc(w.email)}</td><td>${w.active ? `<select data-a="assign" data-e="${esc(w.email)}">${opts(w.machine, true)}</select>` : "—"}</td><td>${t(w.active ? "Active" : "Disabled")}</td><td>${w.active ? `<button class="small g" data-a="editw" data-e="${esc(w.email)}" data-n="${esc(w.name)}">${t("Edit")}</button> <button class="small" data-a="delw" data-e="${esc(w.email)}">${t("Remove")}</button>` : ""}</td></tr>`).join("")}</table></div>`;
+  },
+  machines: async () => {
+    const r = await api("machines");
+    return `<div class="card"><h3>${t("Add New Machine")}</h3><input id="mid" placeholder="${t("Machine ID")} (DG-001)"><input id="mn" placeholder="${t("Machine Name")}"><button data-a="addm">${t("Add New Machine")}</button></div>
+    <div class="card tw"><table><tr><th>${t("Machine ID")}</th><th>${t("Machine Name")}</th><th>${t("Connection")}</th><th>${t("Action")}</th></tr>${r.machines.map(m => `<tr><td>${esc(m.id)}</td><td>${esc(m.name)}</td><td>${pill(m.online)}</td><td><button class="small g" data-a="editm" data-m="${esc(m.id)}" data-n="${esc(m.name)}">${t("Edit")}</button> <button class="small" data-a="delm" data-m="${esc(m.id)}">${t("Remove")}</button></td></tr>`).join("")}</table></div>`;
+  },
+  details: async () => {
+    const list = (await api("machines")).machines;
+    if (!list.length) return `<div class="card muted">${t("No machines yet.")}</div>`;
+    if (!list.some(m => m.id === selM)) selM = list[0].id;
+    const r = await api("details", { id: selM }), m = r.machine, last = r.records[0];
+    return `<div class="card"><select data-a="selm">${list.map(x => `<option value="${esc(x.id)}"${x.id === selM ? " selected" : ""}>${esc(x.id)} – ${esc(x.name)}</option>`).join("")}</select></div>
+    <div class="card"><h3>${esc(m.id)} – ${esc(m.name)} ${pill(m.online)}</h3>${kv("Machine ID", esc(m.id))}${kv("Current Status", t(m.online ? "Online" : "Offline"))}${kv("Last Online", fmt(m.lastOnline))}${kv("Assigned Workers", r.workers.map(esc).join(", ") || "—")}${kv("Last Cleaning Status", last ? esc(t(last.status)) : t("No record yet"))}${kv("Cleaning Direction", last ? dir(last.dir) : "—")}${kv("Last Activity", last ? fmt(last.finished || last.started) : t("No record yet"))}</div>
+    <div class="card tw"><h3>${t("Cleaning Records")}</h3><table><tr><th>${t("Worker")}</th><th>${t("Machine ID")}</th><th>${t("Cleaning Started")}</th><th>${t("Cleaning Finished")}</th><th>${t("Direction")}</th><th>${t("Status")}</th></tr>${r.records.map(x => `<tr><td>${esc(x.worker)}</td><td>${esc(x.machine)}</td><td>${fmt(x.started)}</td><td>${x.finished ? fmt(x.finished) : "—"}</td><td>${dir(x.dir)}</td><td>${esc(t(x.status))}</td></tr>`).join("") || `<tr><td colspan="6" class="muted">${t("No record yet")}</td></tr>`}</table></div>`;
+  },
+  mine: async () => {
+    const r = await api("myMachine"), m = r.machine; sess.machine = m.id;
+    return `<div class="card"><p class="muted">${t("MY ASSIGNED MACHINE")}</p><h2>${esc(m.id)}</h2><p>${esc(m.name)}</p></div>
+    <div class="card">${kv("Machine Connection Status", pill(m.online))}${kv("Current Recorded Cleaning Status", m.status ? esc(t(m.status)) : t("No cleaning recorded yet"))}${kv("Cleaning Direction", dir(r.lastDir))}${kv("Next trip", dir(m.nextDir))}
+    <div class="ctl"><button class="go" data-a="cmd" data-i="start">▶ ${t("Start Cleaning")}</button><button class="ghost" data-a="cmd" data-i="stop">⏸ ${t("Stop Cleaning")}</button><button class="ghost" data-a="cmd" data-i="finish">✔ ${t("Mark Cleaning Finished")}</button></div>
+    <p class="muted sm">${t("Requests are recorded. This website cannot confirm that the machine physically moved.")}</p></div>`;
+  },
+  hist: async () => {
+    const r = (await api("myHistory")).record, ms = r && (r.finished || r.started);
+    return `<div class="card"><h3>${t("My Latest Cleaning Record")}</h3>${r ? kv("Machine ID", esc(r.machine)) + kv("Last Cleaning Date", new Date(ms).toLocaleDateString()) + kv("Last Cleaning Time", new Date(ms).toLocaleTimeString()) : `<p class="muted">${t("No cleaning record available yet.")}</p>`}</div>`;
+  },
+  settings: async () => `<div class="card"><h3>${t("Account Details")}</h3>${kv("Name", esc(sess.name))}${kv("Email", esc(sess.email))}${kv("Account Role", t(sess.role === "admin" ? "Admin" : "Worker"))}${sess.role === "worker" ? kv("Assigned Machine ID", esc(sess.machine || "—")) : ""}</div>
+    <div class="card"><h3>${t("Change Password")}</h3><input id="cp" type="password" placeholder="${t("Current Password")}"><input id="np" type="password" placeholder="${t("New Password")} (8+)"><input id="np2" type="password" placeholder="${t("Confirm New Password")}"><div id="err" class="err"></div><button data-a="chpw">${t("Save Changes")}</button></div>
+    <div class="card"><h3>${t("Language")}</h3><select data-a="lang">${langOpts()}</select></div><button class="bad" data-a="logout">${t("Logout")}</button>`
+};
+
+async function fill(quiet) {
+  const my = tab;
+  try { const h = await views[tab](); if (my === tab && $("#content")) $("#content").innerHTML = h; }
+  catch (e) { if (!quiet && my === tab && $("#content")) $("#content").innerHTML = `<div class="card err">${esc(e.message)}</div>`; if (!sess) login(); }
+}
+async function show() {
+  if (!sess) return login();
+  const tabs = TABS[sess.role];
+  if (!tabs.some(x => x[0] === tab)) tab = tabs[0][0];
+  A.className = "in";
+  A.innerHTML = `<aside><div class="brand">${logo(34)}<b>Rin's DrainGuard360</b></div><nav>${tabs.map(x => `<button class="${x[0] === tab ? "on" : ""}" data-a="tab" data-i="${x[0]}"><i>${x[2]}</i><span class="lf">${t(x[1])}</span><span class="sf">${t(x[3])}</span></button>`).join("")}</nav></aside>
+  <div class="mainc"><header><div><h2 class="pt">${logo(26)}${t(tabs.find(x => x[0] === tab)[1])}</h2><span class="muted sm">${t("Welcome")}, ${esc(sess.name)}</span></div><div class="top"><select data-a="lang" aria-label="Language">${langOpts()}</select><span class="av" title="${esc(sess.email)}">${esc(sess.name.charAt(0).toUpperCase())}</span></div></header><div id="content"><p class="muted">…</p></div></div>`;
+  await fill();
+}
+
+A.onclick = async e => {
+  const b = e.target.closest("button[data-a]"); if (!b) return;
+  const a = b.dataset.a, D = b.dataset, v = id => $(id).value.trim();
+  if (a === "eye") { const p = $("#p"); p.type = p.type === "password" ? "text" : "password"; return; }
+  if (a === "login") {
+    const email = v("#u"), password = $("#p").value;
+    try { const r = await api("login", { email, password }); sess = { token: r.token, role: r.role, name: r.name, email: r.email, machine: r.machine }; sessionStorage.setItem("dgs", JSON.stringify(sess)); tab = ""; return show(); }
+    catch (er) { $("#err").textContent = er.message; return; }
+  }
+  if (a === "logout") { try { await api("logout"); } catch (er) {} sess = null; sessionStorage.clear(); return login(); }
+  if (a === "tab") { tab = D.i; return show(); }
+  if (a === "cmd") {
+    const msg = { start: "Are the work area and surroundings clear, and have the required safety checks been completed?", stop: "Send a Stop request? (A website Stop is not a guaranteed emergency stop. Use the red button on the machine in an emergency.)", finish: "Confirm that the cleaning has finished." }[D.i];
+    if (!confirm(msg)) return;
+    if (await run("command", { type: D.i })) alert("Request recorded."); return fill();
+  }
+  if (a === "addw") { if (await run("addWorker", { name: v("#wn"), email: v("#we"), password: $("#wp").value, machine: $("#wm").value })) return fill(); return; }
+  if (a === "editw") { const n = prompt(t("Worker Name"), D.n); if (n && n.trim() && await run("editWorker", { email: D.e, name: n })) return fill(); return; }
+  if (a === "delw") { if (confirm("Are you sure you want to remove this worker?") && await run("removeWorker", { email: D.e })) return fill(); return; }
+  if (a === "addm") { if (await run("addMachine", { id: v("#mid"), name: v("#mn") })) return fill(); return; }
+  if (a === "editm") { const n = prompt(t("Machine Name"), D.n); if (n && n.trim() && await run("editMachine", { id: D.m, name: n })) return fill(); return; }
+  if (a === "delm") { if (confirm("Are you sure you want to remove this machine?") && await run("removeMachine", { id: D.m })) return fill(); return; }
+  if (a === "chpw") {
+    const nw = $("#np").value, er = $("#err"); er.textContent = "";
+    if (nw !== $("#np2").value) { er.textContent = "The new passwords do not match."; return; }
+    try { await api("changePassword", { current: $("#cp").value, next: nw }); alert("Password changed."); $("#cp").value = $("#np").value = $("#np2").value = ""; }
+    catch (x) { er.textContent = x.message; }
+  }
+};
+A.onchange = async e => {
+  const el = e.target.closest("select[data-a]"); if (!el) return;
+  if (el.dataset.a === "lang") { LANG = el.value; localStorage.setItem("dglang", LANG); return sess ? show() : login(); }
+  if (el.dataset.a === "selm") { selM = el.value; return fill(); }
+  if (el.dataset.a === "assign") { if (el.value) await run("editWorker", { email: el.dataset.e, machine: el.value }); return fill(); }
+};
+A.onkeydown = e => { if (e.key === "Enter" && e.target.id === "p") A.querySelector("[data-a=login]").click(); };
+
+show();
+setInterval(() => { if (sess && !document.hidden && ["dash", "mine", "details"].includes(tab) && !document.activeElement.matches("input,select")) fill(true); }, 10000);

@@ -115,7 +115,7 @@ const views = {
   mine: async () => {
     const r = await api("myMachine"), m = r.machine; sess.machine = m.id;
     return `<div class="card"><p class="muted">${t("MY ASSIGNED MACHINE")}</p><h2>${esc(m.id)}</h2><p>${esc(m.name)}</p></div>
-    <div class="card">${kv("Machine Connection Status", pill(m.online))}${kv("Current Recorded Cleaning Status", m.status ? esc(t(m.status)) : t("No cleaning recorded yet"))}${kv("Cleaning Direction", dir(r.lastDir))}${kv("Next trip", dir(m.nextDir))}<h3>${t("Cleaning Flow")}</h3>${flow(m)}<p class="muted sm">${t("Measured by an ultrasonic sensor. It is approximate.")}</p>
+    <div class="card">${kv("Machine Connection Status", pill(m.online))}${kv("Current Recorded Cleaning Status", m.status ? esc(t(m.status)) : t("No cleaning recorded yet"))}${kv("Cleaning Direction", dir(r.lastDir))}${kv("Next trip", dir(m.nextDir))}
     <div class="ctl"><button class="go" data-a="cmd" data-i="start">▶ ${t("Start Cleaning")}</button><button class="ghost" data-a="cmd" data-i="stop">⏸ ${t("Stop Cleaning")}</button><button class="ghost" data-a="cmd" data-i="finish">✔ ${t("Mark Cleaning Finished")}</button></div>
     <p class="muted sm">${t("Requests are recorded. This website cannot confirm that the machine physically moved.")}</p></div>`;
   },

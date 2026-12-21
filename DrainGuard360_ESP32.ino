@@ -8,8 +8,8 @@ const char* WIFI_SSID = "YOUR_WIFI_NAME";
 const char* WIFI_PASS = "YOUR_WIFI_PASSWORD";
 const String API_KEY = "AIzaSyDRghI2XMyID_xlwRnU1jAGpvIG6Bjhe5c";
 const String DB_URL = "https://drainguard360-2f720-default-rtdb.asia-southeast1.firebasedatabase.app";
-const String DEVICE_EMAIL = "PASTE_DEVICE_EMAIL";
-const String DEVICE_PASS = "PASTE_DEVICE_PASSWORD";
+const String DEVICE_EMAIL = "esp32@drainguard360.com";
+const String DEVICE_PASS = "Nasrinbanu226";
 const String MACHINE_ID = "DG360-01";                      // must be exactly the same as in the dashboard
 const unsigned long TRIP_MS = 20000;   // time from one end to the other. 20000 = 20 seconds
 

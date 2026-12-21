@@ -1,0 +1,43 @@
+{
+  "rules": {
+    ".read": "auth.uid === 'tM3K1zVqkyXI4fLE3meO7aJeyy42'",
+    ".write": "auth.uid === 'tM3K1zVqkyXI4fLE3meO7aJeyy42'",
+    "workers": {
+      "$u": {
+        ".read": "auth.uid === $u"
+      }
+    },
+    "machines": {
+      "$m": {
+        ".read": "root.child('workers').child(auth.uid).child('active').val() === true && root.child('workers').child(auth.uid).child('machine').val() === $m",
+        ".write": "root.child('workers').child(auth.uid).child('active').val() === true && root.child('workers').child(auth.uid).child('machine').val() === $m"
+      }
+    },
+    "trips": {
+      "$m": {
+        ".read": "root.child('workers').child(auth.uid).child('active').val() === true && root.child('workers').child(auth.uid).child('machine').val() === $m",
+        ".write": "root.child('workers').child(auth.uid).child('active').val() === true && root.child('workers').child(auth.uid).child('machine').val() === $m"
+      }
+    },
+    "commands": {
+      "$m": {
+        ".read": "(root.child('workers').child(auth.uid).child('active').val() === true && root.child('workers').child(auth.uid).child('machine').val() === $m) || root.child('devices').child(auth.uid).val() === $m",
+        ".write": "root.child('workers').child(auth.uid).child('active').val() === true && root.child('workers').child(auth.uid).child('machine').val() === $m"
+      }
+    },
+    "device": {
+      "$m": {
+        ".read": "(root.child('workers').child(auth.uid).child('active').val() === true && root.child('workers').child(auth.uid).child('machine').val() === $m) || root.child('devices').child(auth.uid).val() === $m",
+        ".write": "root.child('devices').child(auth.uid).val() === $m"
+      }
+    },
+    "chats": {
+      "$u": {
+        ".read": "auth.uid === $u && root.child('workers').child($u).child('active').val() === true",
+        "$id": {
+          ".write": "auth.uid === $u && root.child('workers').child($u).child('active').val() === true && ((!data.exists() && (newData.child('from').val() === 'worker' || newData.child('from').val() === 'machine')) || (data.child('from').val() === 'worker' && (!newData.exists() || newData.child('from').val() === 'worker')))"
+        }
+      }
+    }
+  }
+}

@@ -11,11 +11,12 @@ const String DB_URL = "https://drainguard360-2f720-default-rtdb.asia-southeast1.
 const String DEVICE_EMAIL = "esp32@drainguard360.com";
 const String DEVICE_PASS = "passwored";
 const String MACHINE_ID = "DG360-01";                      // must be exactly the same as in the dashboard
-const unsigned long TRIP_MS = 20000;   // time from one end to the other. 20000 = 20 seconds
+const unsigned long TRIP_MS = 20000;   // SAFETY ONLY: stop if the rake has not arrived in this time
 
 // ---------- ULTRASONIC SENSOR (fixed at side A, facing the rake) ----------
-const float A_CM = 10;    // MEASURE: sensor reading when the rake is at side A
-const float B_CM = 100;   // MEASURE: sensor reading when the rake is at side B
+const float A_CM = 3;     // MEASURE: sensor reading when the rake is at side A (more than 2 cm)
+const float B_CM = 13;    // MEASURE: sensor reading when the rake is at side B
+const int END_AT = 90;    // percent travelled = arrived (on 10 cm, that is 1 cm before the end)
 const int TRIG = 5, ECHO = 18;   // ECHO needs a voltage divider (1k + 2k)
 
 // ---------- PINS ----------
@@ -29,13 +30,14 @@ int dir = 1;                    // 1 = A to B, -1 = B to A
 unsigned long left = 0, startedAt = 0;
 volatile bool hasCmd = false;
 volatile int progress = -1;      // 0-100 along the current trip, -1 = no sensor reading
-unsigned long readAt = 0;
+unsigned long readAt = 0, lastGood = 0;
+int hits = 0;                    // arrived readings in a row
 String newCmd, newId, lastAck = "";
 Preferences mem;                // remembers the trip if power is switched off
 
 void motor(int d) { digitalWrite(IN1, d == 1 ? HIGH : LOW); digitalWrite(IN2, d == -1 ? HIGH : LOW); }
 void save() { mem.putInt("state", state); mem.putInt("dir", dir); mem.putULong("left", left); mem.putString("trip", trip); }
-void run() { state = RUNNING; startedAt = millis(); save(); motor(dir); }
+void run() { state = RUNNING; startedAt = lastGood = millis(); progress = -1; hits = 0; save(); motor(dir); }
 void stopNow() {
   motor(0);
   if (state != RUNNING) return;
@@ -133,7 +135,13 @@ void loop() {
     }
     hasCmd = false;
   }
-  if (state == RUNNING && millis() - startedAt >= left) { motor(0); left = 0; state = DONE; save(); }
-  if (millis() - readAt >= 200) { readAt = millis(); readSensor(); }
+  if (millis() - readAt >= 100) {
+    readAt = millis(); readSensor();
+    if (progress >= 0) lastGood = millis();
+    hits = progress >= END_AT ? hits + 1 : 0;
+    if (state == RUNNING && hits >= 3) { motor(0); left = 0; state = DONE; save(); }   // arrived
+  }
+  if (state == RUNNING && millis() - lastGood > 1000) stopNow();   // sensor not reading: stop
+  if (state == RUNNING && millis() - startedAt >= left) { stopNow(); left = TRIP_MS; save(); }   // took too long: stop
   delay(10);
 }

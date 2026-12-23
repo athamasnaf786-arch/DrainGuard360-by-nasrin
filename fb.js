@@ -19,7 +19,7 @@ function watch() {
   watched.forEach(r => r.off()); watched = [];
   if (!sess) return;
   const uid = AU.currentUser.uid, m = sess.machine;
-  const paths = sess.role === "admin" ? ["chats", "machines"] : ["chats/" + uid, "machines/" + m, "device/" + m + "/state", "device/" + m + "/trip"];
+  const paths = sess.role === "admin" ? ["chats", "machines"] : ["chats/" + uid, "machines/" + m, "device/" + m + "/state", "device/" + m + "/trip", "device/" + m + "/progress"];
   paths.forEach(p => { const r = DB.ref(p); watched.push(r); r.on("value", () => {
     clearTimeout(timer);
     timer = setTimeout(() => { inbox(); if (["dash", "mine", "details"].includes(tab) && !document.activeElement.matches("input,select")) fill(true); }, 250);
@@ -52,7 +52,7 @@ async function sync(id) {
     const text = { "Replace Bin": "Replace the bin.", "Emergency Stopped": "Emergency stop done. Machine stopped.", "Power Lost": "Machine lost power. Check the rake before you start." }[m.status];
     if (text && await val("trips/" + id + "/" + m.trip + "/worker") === AU.currentUser.uid) say(text, m.trip + "_" + m.status.replace(/ /g, ""));
   }
-  return { id, name: m.name, online, lastOnline: d.at || 0, status: m.status || "", nextDir: m.nextDir || "AB", lastDir: m.lastDir || "", trip: m.trip || "", runMs: ran(m), running: !!m.runAt };
+  return { id, name: m.name, online, lastOnline: d.at || 0, status: m.status || "", nextDir: m.nextDir || "AB", lastDir: m.lastDir || "", trip: m.trip || "", runMs: ran(m), progress: online ? d.progress ?? -1 : -1 };
 }
 function say(text, key) {   // the rules refuse a second write, so no duplicates
   const r = DB.ref("chats/" + AU.currentUser.uid);

@@ -24,6 +24,15 @@ jobs:
           npx cap init DrainGuard360 com.drainguard360.app --web-dir=www
           npx cap add android
           npx cap sync android
+      - name: Set app icon
+        run: |
+          command -v convert || (sudo apt-get update && sudo apt-get install -y imagemagick)
+          RES=android/app/src/main/res
+          rm -rf $RES/mipmap-anydpi-v26
+          for f in $RES/mipmap-*/ic_launcher*.png; do
+            size=$(identify -format '%wx%h' "$f")
+            convert icon-512.png -resize "$size!" "$f"
+          done
       - name: Build APK
         working-directory: android
         run: ./gradlew assembleDebug

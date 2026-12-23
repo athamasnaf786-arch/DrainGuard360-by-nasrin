@@ -27,8 +27,21 @@ const kv = (k, v) => `<div class="row"><span class="muted">${t(k)}</span><b>${v}
 const pill = on => `<span class="pill ${on ? "ok" : "off"}">${t(on ? "Online" : "Offline")}</span>`;
 const stat = (n, k, c) => `<div class="stat ${c}"><b>${n}</b>${t(k)}</div>`;
 const langOpts = () => `<option value="en"${LANG === "en" ? " selected" : ""}>English</option><option value="ta"${LANG === "ta" ? " selected" : ""}>தமிழ்</option>`;
-const logo = n => `<svg class="hlogo" viewBox="0 0 48 48" width="${n}" height="${n}" aria-hidden="true"><path d="M24 4C24 4 9 21 9 31a15 15 0 0 0 30 0C39 21 24 4 24 4Z" fill="#22a05a"/><path d="M17 31a7 7 0 0 0 7 7" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
+const logo = n => `<img class="hlogo" src="icon-192.png" width="${n}" height="${n}" alt="" style="border-radius:6px">`;
 const FLOW = ["Started", "In the middle", "Almost there", "Ended"];
+const TRIP_MS = 20000;   // keep the same as TRIP_MS in the .ino file
+let road = { ms: 0, at: 0, running: false, ended: false };
+function paintRoad() {
+  const p = (road.ms + (road.running ? Date.now() - road.at : 0)) / TRIP_MS;
+  document.querySelectorAll(".road li").forEach((li, i) => li.classList.toggle("on", road.ended || (i < 3 && p >= [0, 0.5, 0.8][i])));
+}
+setInterval(paintRoad, 500);
+function roadMap(m) {
+  if (!["Cleaning Started", "Emergency Stopped", "Replace Bin"].includes(m.status)) return "";
+  road = { ms: m.runMs, at: Date.now(), running: m.running && m.status === "Cleaning Started", ended: m.status === "Replace Bin" };
+  setTimeout(paintRoad);
+  return `<p class="muted">${dir(m.lastDir)}</p><ol class="road">${FLOW.map(x => `<li>${t(x)}</li>`).join("")}</ol><p class="muted sm">Expected position (by timer)</p>`;
+}
 const TABS = {
   admin: [["dash", "Dashboard", "🏠", "Dashboard"], ["workers", "Manage Workers", "👷", "Workers"], ["machines", "Manage Machines", "⚙️", "Machines"], ["details", "Machine Details & History", "📡", "Details"], ["chat", "Chat", "💬", "Chat"], ["settings", "Settings", "🔧", "Settings"]],
   worker: [["mine", "My Machine", "📡", "My Machine"], ["hist", "My History", "🕘", "My History"], ["chat", "Chat", "💬", "Chat"], ["settings", "Settings", "🔧", "Settings"]]
@@ -38,8 +51,8 @@ const run = async (action, data) => { try { await api(action, data); return true
 
 function login() {
   A.className = "";
-  A.innerHTML = `<div class="lg"><div class="card login"><svg viewBox="0 0 48 48" width="60" height="60" aria-hidden="true"><path d="M24 4C24 4 9 21 9 31a15 15 0 0 0 30 0C39 21 24 4 24 4Z" fill="#22a05a"/><path d="M17 31a7 7 0 0 0 7 7" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
-  <h1>Rin's DrainGuard360</h1><p class="muted">${t("Smart Drainage Cleaning Management System")}</p><h3>${t("Login")}</h3>
+  A.innerHTML = `<div class="lg"><div class="card login"><img src="logo.png" alt="Rin's DrainGuard360, Smart Drainage Cleaning System" style="width:100%;max-width:260px;background:#fff;border-radius:12px">
+  <h3>${t("Login")}</h3>
   <input id="u" type="email" placeholder="${t("Email Address")}" autocomplete="username" autocapitalize="off" spellcheck="false">
   <div class="pw"><input id="p" type="password" placeholder="${t("Password")}" autocomplete="current-password"><button class="eye" type="button" data-a="eye" aria-label="Show or hide password">👁</button></div>
   <div id="err" class="err"></div><button data-a="login">${t("Login")}</button>
@@ -105,7 +118,7 @@ const views = {
   mine: async () => {
     const r = await api("myMachine"), m = r.machine; sess.machine = m.id;
     return `<div class="card"><p class="muted">${t("MY ASSIGNED MACHINE")}</p><h2>${esc(m.id)}</h2><p>${esc(m.name)}</p></div>
-    <div class="card">${kv("Machine Connection Status", pill(m.online))}${kv("Current Recorded Cleaning Status", m.status ? esc(t(m.status)) : t("No cleaning recorded yet"))}${kv("Cleaning Direction", dir(r.lastDir))}${kv("Next trip", dir(m.nextDir))}<div class="ctl">${m.status === "Emergency Stopped" ? '<button class="go" data-a="cmd" data-i="resume">🔁 Clear &amp; Start Again</button>' : m.status === "Replace Bin" ? '<h3>🗑️ Replace the Bin</h3><button class="go" data-a="cmd" data-i="bin">✔ Bin Replaced</button>' : `${m.status === "Cleaning Started" ? "" : `<button class="go" data-a="cmd" data-i="start">▶ ${t("Start Cleaning")}</button>`}<button class="bad" data-a="cmd" data-i="estop">🛑 Emergency Stop</button>`}</div>
+    <div class="card">${kv("Machine Connection Status", pill(m.online))}${kv("Current Recorded Cleaning Status", m.status ? esc(t(m.status)) : t("No cleaning recorded yet"))}${kv("Cleaning Direction", dir(r.lastDir))}${kv("Next trip", dir(m.nextDir))}${roadMap(m)}<div class="ctl">${m.status === "Emergency Stopped" ? '<button class="go" data-a="cmd" data-i="resume">🔁 Clear &amp; Start Again</button>' : m.status === "Replace Bin" ? '<h3>🗑️ Replace the Bin</h3><button class="go" data-a="cmd" data-i="bin">✔ Bin Replaced</button>' : m.status === "Cleaning Started" ? '<button class="bad" data-a="cmd" data-i="estop">🛑 Emergency Stop</button>' : `<button class="go" data-a="cmd" data-i="start">▶ ${t("Start Cleaning")}</button>`}</div>
     <p class="muted sm">${t("Requests are recorded. This website cannot confirm that the machine physically moved.")}</p></div>`;
   },
   hist: async () => {

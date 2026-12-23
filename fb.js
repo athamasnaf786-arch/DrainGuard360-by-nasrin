@@ -6,6 +6,7 @@ AU2.setPersistence(firebase.auth.Auth.Persistence.NONE);
 let offset = 0, watched = [], timer;
 DB.ref(".info/serverTimeOffset").on("value", s => offset = s.val() || 0);
 const now = () => Date.now() + offset;
+const ran = m => (m.runMs || 0) + (m.runAt ? now() - m.runAt : 0);   // time the motor has run, for the road map
 const ready = new Promise(ok => { const off = AU.onAuthStateChanged(u => { off(); ok(u); }); });
 const val = async p => (await DB.ref(p).get()).val();
 const no = m => { throw new Error(m); };
@@ -43,13 +44,15 @@ async function sync(id) {
     const up = { ["machines/" + id + "/status"]: st, ["trips/" + id + "/" + m.trip + "/status"]: st };
     if (st === "Replace Bin") up["trips/" + id + "/" + m.trip + "/finished"] = now();
     if (st === "Power Lost") up["machines/" + id + "/nextDir"] = m.lastDir;
+    Object.assign(up, { [`machines/${id}/runMs`]: ran(m), [`machines/${id}/runAt`]: 0 });
+    m.runMs = ran(m); m.runAt = 0;
     await DB.ref().update(up); m.status = st;
   }
   if (sess.role === "worker" && m.trip) {   // machine messages for the worker who started the trip
     const text = { "Replace Bin": "Replace the bin.", "Emergency Stopped": "Emergency stop done. Machine stopped.", "Power Lost": "Machine lost power. Check the rake before you start." }[m.status];
     if (text && await val("trips/" + id + "/" + m.trip + "/worker") === AU.currentUser.uid) say(text, m.trip + "_" + m.status.replace(/ /g, ""));
   }
-  return { id, name: m.name, online, lastOnline: d.at || 0, status: m.status || "", nextDir: m.nextDir || "AB", lastDir: m.lastDir || "", trip: m.trip || "" };
+  return { id, name: m.name, online, lastOnline: d.at || 0, status: m.status || "", nextDir: m.nextDir || "AB", lastDir: m.lastDir || "", trip: m.trip || "", runMs: ran(m), running: !!m.runAt };
 }
 function say(text, key) {   // the rules refuse a second write, so no duplicates
   const r = DB.ref("chats/" + AU.currentUser.uid);
@@ -189,17 +192,17 @@ const ACT = {
     if (type !== "bin" && !m.online) no(type === "estop" ? "Machine is Offline. Press the RED button on the machine." : "Machine is Offline.");
     if (type === "estop") {
       await cmd("STOP");
-      if (m.status === "Cleaning Started") { await setStatus("Emergency Stopped"); say("Emergency stop done. Machine stopped.", m.trip + "_EmergencyStopped"); }
+      if (m.status === "Cleaning Started") { await setStatus("Emergency Stopped"); await DB.ref(path).update({ runMs: ran(await val(path)), runAt: 0 }); say("Emergency stop done. Machine stopped.", m.trip + "_EmergencyStopped"); }
     } else if (type === "start") {
       const trip = DB.ref("trips/" + id).push().key, dir = m.nextDir === "BA" ? "BA" : "AB";
       const busy = ["Cleaning Started", "Emergency Stopped", "Replace Bin"];
-      const res = await DB.ref(path).transaction(x => x === null ? x : busy.includes(x.status) ? undefined : { ...x, status: "Cleaning Started", trip, lastDir: dir, nextDir: dir === "AB" ? "BA" : "AB" });
+      const res = await DB.ref(path).transaction(x => x === null ? x : busy.includes(x.status) ? undefined : { ...x, status: "Cleaning Started", trip, runMs: 0, runAt: now(), lastDir: dir, nextDir: dir === "AB" ? "BA" : "AB" });
       if (!res.committed || res.snapshot.val().trip !== trip) no("The machine is not ready. Refresh the screen.");
       await DB.ref("trips/" + id + "/" + trip).set({ worker: uid, name: w.name, started: now(), status: "Cleaning Started", dir });
       await cmd("START_" + dir, trip); say("Machine started.");
     } else if (type === "resume") {
       if (m.status !== "Emergency Stopped") no("The machine is not stopped.");
-      await cmd("RESUME_" + m.lastDir + "_" + m.trip); await setStatus("Cleaning Started"); say("Machine started again.");
+      await cmd("RESUME_" + m.lastDir + "_" + m.trip); await setStatus("Cleaning Started"); await DB.ref(path + "/runAt").set(now()); say("Machine started again.");
     } else if (type === "bin") {
       if (m.status !== "Replace Bin") no("There is no bin to replace.");
       await setStatus("Bin Replaced"); say("Bin replaced. Ready for the next cleaning.");

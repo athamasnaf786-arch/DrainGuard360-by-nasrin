@@ -13,6 +13,11 @@ const String DEVICE_PASS = "passwored";
 const String MACHINE_ID = "DG360-01";                      // must be exactly the same as in the dashboard
 const unsigned long TRIP_MS = 20000;   // time from one end to the other. 20000 = 20 seconds
 
+// ---------- ULTRASONIC SENSOR (fixed at side A, facing the rake) ----------
+const float A_CM = 10;    // MEASURE: sensor reading when the rake is at side A
+const float B_CM = 100;   // MEASURE: sensor reading when the rake is at side B
+const int TRIG = 5, ECHO = 18;   // ECHO needs a voltage divider (1k + 2k)
+
 // ---------- PINS ----------
 const int IN1 = 26, IN2 = 27;   // L298N IN1, IN2
 const int ESTOP_PIN = 14;       // red button between the pin and GND
@@ -23,6 +28,8 @@ char trip[40] = "";             // ID of the current trip
 int dir = 1;                    // 1 = A to B, -1 = B to A
 unsigned long left = 0, startedAt = 0;
 volatile bool hasCmd = false;
+volatile int progress = -1;      // 0-100 along the current trip, -1 = no sensor reading
+unsigned long readAt = 0;
 String newCmd, newId, lastAck = "";
 Preferences mem;                // remembers the trip if power is switched off
 
@@ -37,6 +44,17 @@ void stopNow() {
   state = STOPPED; save();
 }
 void begin(const String& id, int d) { id.toCharArray(trip, sizeof(trip)); dir = d; left = TRIP_MS; run(); }
+
+void readSensor() {
+  digitalWrite(TRIG, LOW); delayMicroseconds(2);
+  digitalWrite(TRIG, HIGH); delayMicroseconds(10); digitalWrite(TRIG, LOW);
+  unsigned long us = pulseIn(ECHO, HIGH, 25000);   // wait max 25 ms (about 4 m)
+  if (us == 0) { progress = -1; return; }
+  float cm = us * 0.0343 / 2;
+  int p = constrain((int)((cm - A_CM) * 100 / (B_CM - A_CM)), 0, 100);
+  progress = dir == 1 ? p : 100 - p;
+  Serial.println(cm);            // open Serial Monitor (115200) to measure A_CM and B_CM
+}
 
 // value of "key" in a small JSON text (string or number)
 String field(const String& b, const String& k) {
@@ -69,7 +87,7 @@ void netTask(void*) {   // separate task, so slow internet never delays the moto
     }
     const char* names[] = { "idle", "run", "stopped", "done", "lost" };
     String r = request("PATCH", DB_URL + "/device/" + MACHINE_ID + ".json?auth=" + token,
-      String("{\"state\":\"") + names[state] + "\",\"trip\":\"" + trip + "\",\"ack\":\"" + lastAck + "\",\"at\":{\".sv\":\"timestamp\"}}");
+      String("{\"state\":\"") + names[state] + "\",\"trip\":\"" + trip + "\",\"ack\":\"" + lastAck + "\",\"progress\":" + String(progress) + ",\"at\":{\".sv\":\"timestamp\"}}");
     if (r == "") { token = ""; continue; }
     double serverNow = field(r, "at").toDouble();
     String c = request("GET", DB_URL + "/commands/" + MACHINE_ID + ".json?auth=" + token, "");
@@ -85,6 +103,8 @@ void netTask(void*) {   // separate task, so slow internet never delays the moto
 void setup() {
   pinMode(IN1, OUTPUT); pinMode(IN2, OUTPUT); motor(0);
   pinMode(ESTOP_PIN, INPUT_PULLUP);
+  pinMode(TRIG, OUTPUT); pinMode(ECHO, INPUT);
+  Serial.begin(115200);
   mem.begin("drain");
   state = mem.getInt("state", IDLE); dir = mem.getInt("dir", 1); left = mem.getULong("left", 0);
   mem.getString("trip", trip, sizeof(trip));
@@ -114,5 +134,6 @@ void loop() {
     hasCmd = false;
   }
   if (state == RUNNING && millis() - startedAt >= left) { motor(0); left = 0; state = DONE; save(); }
+  if (millis() - readAt >= 200) { readAt = millis(); readSensor(); }
   delay(10);
 }

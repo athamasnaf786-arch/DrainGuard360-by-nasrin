@@ -3,7 +3,7 @@ let sess = JSON.parse(localStorage.getItem("dgs") || "null"), chatW = "", tab = 
 const TA = {
   "Smart Drainage Cleaning Management System": "ஸ்மார்ட் வடிகால் சுத்தம் மேலாண்மை அமைப்பு", "Login": "உள்நுழை", "Email Address": "மின்னஞ்சல் முகவரி", "Password": "கடவுச்சொல்", "Welcome": "வரவேற்கிறோம்",
   "Dashboard": "டாஷ்போர்டு", "Manage Workers": "தொழிலாளர்களை நிர்வகி", "Manage Machines": "இயந்திரங்களை நிர்வகி", "Machine Details & History": "இயந்திர விவரங்கள் மற்றும் வரலாறு", "Settings": "அமைப்புகள்", "Chat": "அரட்டை",
-  "My Machine": "என் இயந்திரம்", "My History": "என் வரலாறு", "Workers": "தொழிலாளர்கள்", "Machines": "இயந்திரங்கள்", "Details": "விவரங்கள்",
+  "My Machine": "என் இயந்திரம்", "Machine": "இயந்திரம்", "My History": "என் வரலாறு", "Workers": "தொழிலாளர்கள்", "Machines": "இயந்திரங்கள்", "Details": "விவரங்கள்",
   "Total Workers": "மொத்த தொழிலாளர்கள்", "Total Machines": "மொத்த இயந்திரங்கள்", "Online Machines": "ஆன்லைன் இயந்திரங்கள்", "Offline Machines": "ஆஃப்லைன் இயந்திரங்கள்",
   "Add New Worker": "புதிய தொழிலாளர் சேர்", "Worker Name": "தொழிலாளர் பெயர்", "Worker Password": "தொழிலாளர் கடவுச்சொல்", "Email": "மின்னஞ்சல்", "Assigned Machine": "நியமிக்கப்பட்ட இயந்திரம்",
   "Status": "நிலை", "Action": "செயல்", "Active": "செயலில்", "Disabled": "முடக்கப்பட்டது", "Add Worker": "தொழிலாளரைச் சேர்", "Edit": "திருத்து", "Remove": "நீக்கு",
@@ -29,22 +29,14 @@ const stat = (n, k, c) => `<div class="stat ${c}"><b>${n}</b>${t(k)}</div>`;
 const langOpts = () => `<option value="en"${LANG === "en" ? " selected" : ""}>English</option><option value="ta"${LANG === "ta" ? " selected" : ""}>தமிழ்</option>`;
 const logo = n => `<img class="hlogo" src="icon-192.png" width="${n}" height="${n}" alt="" style="border-radius:6px">`;
 const FLOW = ["Started", "In the middle", "Almost there", "Ended"];
-const TRIP_MS = 20000;   // keep the same as TRIP_MS in the .ino file
-let road = { ms: 0, at: 0, running: false, ended: false };
-function paintRoad() {
-  const p = (road.ms + (road.running ? Date.now() - road.at : 0)) / TRIP_MS;
-  document.querySelectorAll(".road li").forEach((li, i) => li.classList.toggle("on", road.ended || (i < 3 && p >= [0, 0.5, 0.8][i])));
-}
-setInterval(paintRoad, 500);
 function roadMap(m) {
   if (!["Cleaning Started", "Emergency Stopped", "Replace Bin"].includes(m.status)) return "";
-  road = { ms: m.runMs, at: Date.now(), running: m.running && m.status === "Cleaning Started", ended: m.status === "Replace Bin" };
-  setTimeout(paintRoad);
-  return `<p class="muted">${dir(m.lastDir)}</p><ol class="road">${FLOW.map(x => `<li>${t(x)}</li>`).join("")}</ol><p class="muted sm">Expected position (by timer)</p>`;
+  const p = m.progress, done = m.status === "Replace Bin";
+  return `<p class="muted">${dir(m.lastDir)}</p><ol class="road">${FLOW.map((x, i) => `<li class="${done || (i < 3 && (i === 0 || p >= [0, 50, 80][i])) ? "on" : ""}">${t(x)}</li>`).join("")}</ol>${p < 0 && !done ? '<p class="muted sm">⚠️ No sensor reading</p>' : ""}`;
 }
 const TABS = {
   admin: [["dash", "Dashboard", "🏠", "Dashboard"], ["workers", "Manage Workers", "👷", "Workers"], ["machines", "Manage Machines", "⚙️", "Machines"], ["details", "Machine Details & History", "📡", "Details"], ["chat", "Chat", "💬", "Chat"], ["settings", "Settings", "🔧", "Settings"]],
-  worker: [["mine", "My Machine", "📡", "My Machine"], ["hist", "My History", "🕘", "My History"], ["chat", "Chat", "💬", "Chat"], ["settings", "Settings", "🔧", "Settings"]]
+  worker: [["mine", "My Machine", "📡", "My Machine"], ["hist", "My History", "🕘", "My History"], ["mlog", "Machine", "🤖", "Machine"], ["chat", "Chat", "💬", "Chat"], ["settings", "Settings", "🔧", "Settings"]]
 };
 
 const run = async (action, data) => { try { await api(action, data); return true; } catch (e) { alert(e.message); if (!sess) login(); return false; } };
@@ -81,19 +73,26 @@ async function inbox() {
       if (window.Notification && Notification.permission === "granted" && navigator.serviceWorker) (await navigator.serviceWorker.ready).showNotification("DrainGuard360", { body: x, icon: "icon-192.png" });
     }
     const m = $("#msgs"), L = $(".list");
-    if (tab === "chat" && m) { const end = m.scrollHeight - m.scrollTop - m.clientHeight < 40, l = read((await api("chat", { email: chatW })).messages); m.innerHTML = bubbles(l); if (end) down(); }
+    if ((tab === "chat" || tab === "mlog") && m) { const end = m.scrollHeight - m.scrollTop - m.clientHeight < 40, l = read((await api("chat", { email: chatW })).messages); m.innerHTML = bubbles(pick(l)); if (end) down(); }
     else if (tab === "chat" && L) L.innerHTML = rows((await api("chats")).chats);
   } catch (e) { if (!sess) login(); }
   checking = false;
 }
 
+// Worker: machine messages go in the Machine tab, Admin messages stay in Chat
+const pick = l => sess.role === "admin" ? l : l.filter(m => (m.from === "machine") === (tab === "mlog"));
 const views = {
+  mlog: async () => {
+    const r = await api("chat", {});
+    setTimeout(down);
+    return `<div class="card"><div id="msgs">${bubbles(pick(r.messages))}</div></div>`;
+  },
   chat: async () => {
     const admin = sess.role === "admin";
     if (admin && !chatW) return `<div class="card list">${rows((await api("chats")).chats)}</div>`;
     const r = await api("chat", { email: chatW });
     setTimeout(down);
-    return `<div class="card"><div class="top">${admin ? '<button class="small g" data-a="back">←</button>' : ""}<b>${esc(admin ? chatName : "Admin")}</b></div><div id="msgs">${bubbles(read(r.messages))}</div><button class="ghost" data-a="now">${admin ? "🧹 Clean now" : "⚠️ There is a problem"}</button><div class="bar"><input id="ct" maxlength="500" placeholder="Type a message"><button data-a="send">➤</button></div></div>`;
+    return `<div class="card"><div class="top">${admin ? '<button class="small g" data-a="back">←</button>' : ""}<b>${esc(admin ? chatName : "Admin")}</b></div><div id="msgs">${bubbles(pick(read(r.messages)))}</div><button class="ghost" data-a="now">${admin ? "🧹 Clean now" : "⚠️ There is a problem"}</button><div class="bar"><input id="ct" maxlength="500" placeholder="Type a message"><button data-a="send">➤</button></div></div>`;
   },
   dash: async () => { const r = await api("summary"); return `<div class="grid">${stat(r.workers, "Total Workers", "c1")}${stat(r.machines, "Total Machines", "c2")}${stat(r.online, "Online Machines", "c3")}${stat(r.machines - r.online, "Offline Machines", "c5")}</div>`; },
   workers: async () => {
